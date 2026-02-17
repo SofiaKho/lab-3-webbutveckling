@@ -1,0 +1,127 @@
+@page "/cv"
+
+@using Microsoft.EntityFrameworkCore
+@using CvProfile.Web.Data
+@using CvProfile.Web.Models
+@inject ApplicationDbContext Db
+
+<PageTitle>CV</PageTitle>
+
+<div class="container py-4">
+
+    @if (isLoading)
+    {
+        <div class="alert alert-info">Laddar CV...</div>
+    }
+    else if (cv is null)
+    {
+        <div class="alert alert-warning">
+            <strong>Inget CV hittades i databasen.</strong><br />
+            Kör seed-koden (Program.cs) eller lägg till en CvProfile i DB.
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            <!-- Header -->
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h1 class="mb-1">@cv.FullName</h1>
+                        <h5 class="text-muted mb-3">@cv.Title</h5>
+                        <p class="mb-0">@cv.Summary</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Skills -->
+            <div class="col-12 col-lg-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body">
+                        <h3 class="h5 mb-3">Skills</h3>
+
+                        @if (cv.Skills is null || cv.Skills.Count == 0)
+                        {
+                            <p class="text-muted mb-0">Inga skills ännu.</p>
+                        }
+                        else
+                        {
+                            <ul class="list-group list-group-flush">
+                                @foreach (var s in cv.Skills.OrderByDescending(x => x.Level).ThenBy(x => x.Name))
+                                {
+                                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                        <span>@s.Name</span>
+                                        <span class="badge bg-primary rounded-pill">Nivå @s.Level</span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Projects -->
+            <div class="col-12 col-lg-8">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body">
+                        <h3 class="h5 mb-3">Projekt</h3>
+
+                        @if (cv.Projects is null || cv.Projects.Count == 0)
+                        {
+                            <p class="text-muted mb-0">Inga projekt ännu.</p>
+                        }
+                        else
+                        {
+                            <div class="row g-3">
+                                @foreach (var p in cv.Projects.OrderByDescending(x => x.Id))
+                                {
+                                    <div class="col-12">
+                                        <div class="border rounded p-3">
+                                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                                <div>
+                                                    <h4 class="h6 mb-1">@p.Title</h4>
+                                                    <div class="text-muted small">@p.TechStack</div>
+                                                </div>
+
+                                                @if (!string.IsNullOrWhiteSpace(p.RepoUrl))
+                                                {
+                                                    <a class="btn btn-outline-secondary btn-sm"
+                                                       href="@p.RepoUrl"
+                                                       target="_blank"
+                                                       rel="noopener noreferrer">
+                                                        Repo
+                                                    </a>
+                                                }
+                                            </div>
+
+                                            <p class="mt-2 mb-0">@p.Description</p>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    }
+
+</div>
+
+@code {
+    private CvProfile? cv;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Tar första CV:t i databasen + laddar relations
+        cv = await Db.CvProfiles
+            .Include(x => x.Skills)
+            .Include(x => x.Projects)
+            .FirstOrDefaultAsync();
+
+        isLoading = false;
+    }
+}
+
